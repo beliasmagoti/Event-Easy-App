@@ -1,0 +1,308 @@
+@page "/events/{eventId:int}"
+@using EventEase.Models
+@using EventEase.Services
+@inject EventService EventService
+@inject NavigationManager Navigation
+
+<PageTitle>@(eventDetails?.Name ?? "Event Details")</PageTitle>
+
+<div class="event-details-container">
+    @if (eventDetails == null)
+    {
+        <p>Loading event details...</p>
+    }
+    else
+    {
+        <div class="event-details-header">
+            @* FIXED: Added missing closing quote to the @onclick attribute *@
+            <button class="btn-back" @onclick='() => Navigation.NavigateTo("/details")'>← Back to Events</button>
+            <h1>@eventDetails.Name</h1>
+        </div>
+
+        <div class="event-details-content">
+            <div class="event-details-main">
+                @if (!string.IsNullOrEmpty(eventDetails.ImageUrl))
+                {
+                    <img src="@eventDetails.ImageUrl" alt="@eventDetails.Name" class="event-detail-image" />
+                }
+
+                <div class="event-info-section">
+                    <h2>Event Information</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Category</span>
+                            <span class="info-value">@eventDetails.Category</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Date</span>
+                            <span class="info-value">@eventDetails.EventDate.ToString("MMMM dd, yyyy")</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Time</span>
+                            <span class="info-value">@eventDetails.EventDate.ToString("h:mm tt")</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Location</span>
+                            <span class="info-value">@eventDetails.Location</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="event-description-section">
+                    <h2>Description</h2>
+                    <p>@eventDetails.Description</p>
+                </div>
+            </div>
+
+            <div class="event-details-sidebar">
+                <div class="registration-card">
+                    <h3>Registration</h3>
+                    
+                    <div class="capacity-info">
+                        <p class="capacity-label">Available Seats</p>
+                        <p class="capacity-value">@eventDetails.AvailableSeats of @eventDetails.Capacity</p>
+                    </div>
+
+                    <div class="capacity-bar">
+                        <div class="capacity-fill" style="width: @((eventDetails.RegisteredAttendees * 100.0 / eventDetails.Capacity))%"></div>
+                    </div>
+
+                    @if (eventDetails.IsAvailable)
+                    {
+                        <button class="btn btn-register" @onclick="() => RegisterForEvent(eventDetails.Id)">
+                            Register Now
+                        </button>
+                        <p class="registration-note">Only @eventDetails.AvailableSeats seats remaining</p>
+                    }
+                    else
+                    {
+                        <button class="btn btn-full" disabled>Event is Full</button>
+                        <p class="registration-note">Sorry, this event has reached capacity</p>
+                    }
+
+                    <a href="@($"/register/{eventDetails.Id}")" class="registration-link">View Registration Form</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private Event? eventDetails;
+
+    protected override void OnInitialized()
+    {
+        eventDetails = EventService.GetEventById(EventId);
+    }
+
+    private void RegisterForEvent(int eventId)
+    {
+        if (EventService.RegisterAttendee(eventId))
+        {
+            // Refresh the event details to show updated capacity
+            eventDetails = EventService.GetEventById(eventId);
+        }
+    }
+}
+
+<style>
+.event-details-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.event-details-header {
+    margin-bottom: 30px;
+}
+
+.btn-back {
+    background: none;
+    border: none;
+    color: #007bff;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: none;
+    margin-bottom: 10px;
+}
+
+.btn-back:hover {
+    text-decoration: underline;
+}
+
+.event-details-header h1 {
+    margin: 10px 0 0 0;
+    font-size: 32px;
+    color: #333;
+}
+
+.event-details-content {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 30px;
+}
+
+.event-detail-image {
+    width: 100%;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.event-info-section,
+.event-description-section {
+    margin-bottom: 30px;
+}
+
+.event-info-section h2,
+.event-description-section h2 {
+    font-size: 20px;
+    color: #333;
+    margin-bottom: 15px;
+}
+
+.info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.info-item {
+    background: #f8f9fa;
+    padding: 12px;
+    border-radius: 6px;
+}
+
+.info-label {
+    display: block;
+    font-weight: 600;
+    font-size: 12px;
+    color: #666;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.info-value {
+    display: block;
+    font-size: 14px;
+    color: #333;
+}
+
+.event-description-section p {
+    line-height: 1.6;
+    color: #555;
+    margin: 0;
+}
+
+.registration-card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    position: sticky;
+    top: 20px;
+}
+
+.registration-card h3 {
+    margin: 0 0 20px 0;
+    font-size: 18px;
+}
+
+.capacity-info {
+    margin-bottom: 10px;
+}
+
+.capacity-label {
+    font-size: 12px;
+    color: #666;
+    margin: 0 0 5px 0;
+}
+
+.capacity-value {
+    font-size: 18px;
+    font-weight: 700;
+    color: #333;
+    margin: 0;
+}
+
+.capacity-bar {
+    width: 100%;
+    height: 8px;
+    background: #e9ecef;
+    border-radius: 4px;
+    margin: 15px 0;
+    overflow: hidden;
+}
+
+.capacity-fill {
+    height: 100%;
+    background: #007bff;
+    transition: width 0.3s ease;
+}
+
+.btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.btn-register {
+    background-color: #28a745;
+    color: white;
+}
+
+.btn-register:hover {
+    background-color: #218838;
+}
+
+.btn-full {
+    background-color: #ccc;
+    color: #666;
+}
+
+.registration-note {
+    font-size: 12px;
+    color: #666;
+    text-align: center;
+    margin: 10px 0;
+}
+
+.registration-link {
+    display: block;
+    text-align: center;
+    color: #007bff;
+    text-decoration: none;
+    font-size: 14px;
+    margin-top: 15px;
+}
+
+.registration-link:hover {
+    text-decoration: underline;
+}
+
+@@media (max-width: 768px) {
+    .event-details-content {
+        grid-template-columns: 1fr;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .registration-card {
+        position: static;
+    }
+
+    .event-details-header h1 {
+        font-size: 24px;
+    }
+}
+</style>

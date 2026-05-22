@@ -1,0 +1,181 @@
+@page "/register/{eventId:int}"
+@using EventEase.Models
+@using EventEase.Services
+@inject EventService EventService
+@inject NavigationManager Navigation
+
+<PageTitle>Register for Event - EventEase</PageTitle>
+
+<div class="registration-container">
+    @if (eventDetails == null)
+    {
+        <p>Loading event details...</p>
+    }
+    else
+    {
+        <div class="registration-header">
+            <button class="btn-back" @onclick="@(() => Navigation.NavigateTo($"/events/{eventDetails.Id}"))">← Back to Event</button>
+            <h1>Register for Event</h1>
+            <h2>@eventDetails.Name</h2>
+        </div>
+
+        <div class="registration-content">
+            <div class="registration-form-section">
+                @if (eventDetails.IsAvailable)
+                {
+                    <form @onsubmit="HandleRegistration">
+                        <div class="form-group">
+                            <label for="firstName">First Name *</label>
+                            <input type="text" id="firstName" class="form-control" @bind="registrationForm.FirstName" placeholder="Enter your first name" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="lastName">Last Name *</label>
+                            <input type="text" id="lastName" class="form-control" @bind="registrationForm.LastName" placeholder="Enter your last name" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="email">Email Address *</label>
+                            <input type="email" id="email" class="form-control" @bind="registrationForm.Email" placeholder="your.email@example.com" required />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="phone">Phone Number</label>
+                            <input type="tel" id="phone" class="form-control" @bind="registrationForm.Phone" placeholder="(555) 123-4567" />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="company">Company/Organization</label>
+                            <input type="text" id="company" class="form-control" @bind="registrationForm.Company" placeholder="Your company name" />
+                        </div>
+
+                        <div class="form-group">
+                            <label for="dietary">Dietary Restrictions</label>
+                            <select id="dietary" class="form-control" @bind="registrationForm.DietaryRestrictions">
+                                <option value="">None</option>
+                                <option value="Vegetarian">Vegetarian</option>
+                                <option value="Vegan">Vegan</option>
+                                <option value="GlutenFree">Gluten Free</option>
+                                <option value="DairyFree">Dairy Free</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="comments">Comments or Questions</label>
+                            <textarea id="comments" class="form-control" @bind="registrationForm.Comments" placeholder="Any additional information..." rows="4"></textarea>
+                        </div>
+
+                        <div class="form-group checkbox">
+                            <input type="checkbox" id="terms" @bind="registrationForm.AcceptedTerms" required />
+                            <label for="terms">I agree to the terms and conditions *</label>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(successMessage))
+                        {
+                            <div class="alert alert-success">
+                                @successMessage
+                            </div>
+                        }
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary-large">Complete Registration</button>
+                            <button type="button" class="btn btn-secondary-large" @onclick="@(() => Navigation.NavigateTo($"/events/{eventDetails.Id}"))">Cancel</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        <h3>Event is Full</h3>
+                        <p>Sorry, this event has reached capacity and registrations are closed.</p>
+                        <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/")'>Browse Other Events</button>
+                    </div>
+                }
+            </div>
+
+            <div class="registration-summary-section">
+                <div class="summary-card">
+                    <h3>Event Summary</h3>
+                    <div class="summary-item">
+                        <span class="summary-label">Event Name</span>
+                        <span class="summary-value">@eventDetails.Name</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Date</span>
+                        <span class="summary-value">@eventDetails.EventDate.ToString("MMMM dd, yyyy")</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Time</span>
+                        <span class="summary-value">@eventDetails.EventDate.ToString("h:mm tt")</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Location</span>
+                        <span class="summary-value">@eventDetails.Location</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Category</span>
+                        <span class="summary-value">@eventDetails.Category</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Available Seats</span>
+                        <span class="summary-value @(eventDetails.IsAvailable ? "available" : "full")">
+                            @if (eventDetails.IsAvailable)
+                            {
+                                @eventDetails.AvailableSeats
+                            }
+                            else
+                            {
+                                @:Full
+                            }
+                        </span>
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <h4>Registration Confirmation</h4>
+                    <p>After completing your registration, you will receive a confirmation email with all event details and any necessary instructions.</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private Event? eventDetails;
+    private RegistrationFormData registrationForm = new();
+    private string successMessage = "";
+
+    private class RegistrationFormData
+    {
+        public string FirstName { get; set; } = "";
+        public string LastName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public string Company { get; set; } = "";
+        public string DietaryRestrictions { get; set; } = "";
+        public string Comments { get; set; } = "";
+        public bool AcceptedTerms { get; set; }
+    }
+
+    protected override void OnInitialized()
+    {
+        eventDetails = EventService.GetEventById(EventId);
+    }
+
+    private void HandleRegistration()
+    {
+        if (!registrationForm.AcceptedTerms)
+        {
+            return;
+        }
+
+        if (EventService.RegisterAttendee(EventId))
+        {
+            successMessage = $"Thank you, {registrationForm.FirstName}! You have been registered for {eventDetails?.Name}.";
+        }
+    }
+}
